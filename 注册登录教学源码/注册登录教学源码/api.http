@@ -183,3 +183,9 @@ token: {{userToken}}
 # 期望：code=401
 GET {{host}}/user/info
 token: {{adminToken}}
+
+
+### 18. 根据ID查询员工信息
+# 期望：code=1，返回 id=2 的 manager（门店店长）信息，password 为 null
+GET {{host}}/admin/employee/2
+token: {{adminToken}}
