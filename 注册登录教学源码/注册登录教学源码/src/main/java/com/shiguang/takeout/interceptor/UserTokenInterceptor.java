@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shiguang.takeout.common.BaseContext;
 import com.shiguang.takeout.common.JwtUtil;
 import com.shiguang.takeout.common.Result;
+import com.shiguang.takeout.common.ResultCode;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +21,7 @@ import java.nio.charset.StandardCharsets;
  * 和管理端拦截器几乎是同一份代码，只有一处关键差别：
  *   这里调的是 jwtUtil.parseUserToken(token)，用的是【用户端密钥】。
  *
- * 正因为密钥不同，把管理端令牌拿来调 /user/** 接口，验签会失败 → 401。
+ * 正因为密钥不同，把管理端令牌拿来调 /user/** 接口，验签会失败 → 4001（未登录）。
  * 这就是「双密钥隔离」：不靠判断字段，靠密码学。
  */
 @Component
@@ -63,6 +64,6 @@ public class UserTokenInterceptor implements HandlerInterceptor {
         response.setStatus(200);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write(objectMapper.writeValueAsString(Result.error(401, "登录已失效，请重新登录")));
+        response.getWriter().write(objectMapper.writeValueAsString(Result.error(ResultCode.UNAUTHORIZED, ResultCode.UNAUTHORIZED.getMsg())));
     }
 }

@@ -14,12 +14,13 @@
 ├── api.http                     ← 17 条现成的测试请求，点一下就能发
 ├── pom.xml                      ← Maven 依赖（Spring Boot 3.2.5 + MyBatis + JWT + BCrypt）
 ├── sql/auth.sql                 ← 建库建表 + 演示账号，执行一次即可
-├── frontend/request.js          ← 前端 axios 封装：令牌怎么带上、401 怎么兜底
+├── frontend/request.js          ← 前端 axios 封装：令牌怎么带上、4001 怎么兜底
 └── src/main/
     ├── java/com/shiguang/takeout/
     │   ├── AuthApplication.java          启动类
     │   ├── common/
     │   │   ├── Result.java               统一响应格式 {code, msg, data}
+    │   │   ├── ResultCode.java           状态码枚举 200/400/4001
     │   │   ├── BusinessException.java    业务异常
     │   │   ├── GlobalExceptionHandler.java  全局异常处理
     │   │   ├── JwtUtil.java              ★ 令牌签发与校验（双密钥）
@@ -96,7 +97,7 @@ curl -X POST http://localhost:8090/admin/login \
 
 ```json
 {
-  "code": 1,
+  "code": 200,
   "msg": "登录成功",
   "data": {
     "token": "eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6LaF57qn566h55CG5ZGYIiwiaWQiOjEsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoiYWRtaW4iLCJpYXQiOjE3OTU2MjI1OTYsImV4cCI6MTc5NjIyNzM5Nn0.YbrP0DvUMWtCqRiurA69Z3B9mTmHY9a6CUhISSxXVsM",
@@ -224,7 +225,7 @@ user-secret:  shiguang-takeout-user-secret-key-2026-please-change-me
 
 `AdminTokenInterceptor` 只认 `admin-secret` 签的，`UserTokenInterceptor` 只认 `user-secret` 签的。
 
-**动手验证**：拿用户端令牌去调 `/admin/info`（`api.http` 第 7 条），返回 401。反过来也一样（第 17 条）。
+**动手验证**：拿用户端令牌去调 `/admin/info`（`api.http` 第 7 条），返回 4001。反过来也一样（第 17 条）。
 
 这个隔离靠的是密码学，不是「判断一下 type 字段」—— 后者只要有人能改载荷就能绕过。
 

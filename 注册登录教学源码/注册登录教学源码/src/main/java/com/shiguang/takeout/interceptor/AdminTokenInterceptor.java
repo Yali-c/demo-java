@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shiguang.takeout.common.BaseContext;
 import com.shiguang.takeout.common.JwtUtil;
 import com.shiguang.takeout.common.Result;
+import com.shiguang.takeout.common.ResultCode;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,7 +21,7 @@ import java.nio.charset.StandardCharsets;
  * 每个 /admin/** 请求进来，先在这里过一遍：
  *   1. 取出令牌（兼容两种写法：header 里的 token，或 Authorization: Bearer xxx）
  *   2. 用【管理端密钥】验签
- *   3. 验不过 → 直接写回 401，请求到此为止，Controller 根本不会被执行
+ *   3. 验不过 → 直接写回 4001（未登录），请求到此为止，Controller 根本不会被执行
  *   4. 验过了 → 把 id 写进 ThreadLocal，放行
  *   5. 请求结束 → 清理 ThreadLocal
  */
@@ -79,6 +80,6 @@ public class AdminTokenInterceptor implements HandlerInterceptor {
         response.setStatus(200);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write(objectMapper.writeValueAsString(Result.error(401, "登录已失效，请重新登录")));
+        response.getWriter().write(objectMapper.writeValueAsString(Result.error(ResultCode.UNAUTHORIZED, ResultCode.UNAUTHORIZED.getMsg())));
     }
 }

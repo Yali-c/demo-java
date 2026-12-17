@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * 全局异常处理
  *
- * 三种异常在这里被「翻译」成统一的 Result：
+ * 三种异常在这里被「翻译」成统一的 Result（业务/参数失败统一返回 code=400）：
  *   1. BusinessException        —— 业务规则不满足（验证码错、密码错、账号禁用）
  *   2. 参数校验异常              —— @Valid 不通过（手机号格式不对、字段为空）
  *   3. DuplicateKeyException    —— 数据库唯一索引冲突（并发注册同一手机号）
