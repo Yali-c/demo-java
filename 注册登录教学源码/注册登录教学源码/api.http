@@ -10,10 +10,15 @@
 #  没有 IDEA 也可以用 curl，每条请求下面都附了 curl 命令
 ####################################################################
 @host = http://localhost:8090
-# 登录成功后把返回的 token 粘到这里（很长的一串，以 eyJ 开头）
-@adminToken = 请替换成登录返回的token
-@userToken = 请替换成用户登录返回的token
-@userCode = 请替换成后端控制台打印的6位验证码
+# ★ 改了 Java 代码一定要重启 AuthApplication，否则跑的还是旧 class：
+#   旧进程里没有新接口，令牌就算对了也只会返回「No static resource ...」
+#
+# 令牌不用手动复制：跑完第 1 条（管理端登录）/ 第 13 条（用户端登录），
+# 下面的 @adminToken / @userToken 会被脚本自动覆盖，直接接着点后面的请求就行。
+# 脚本没生效（比如不是 IDEA）时，再手动粘到这三个变量里。
+@adminToken = PASTE_ADMIN_TOKEN
+@userToken = PASTE_USER_TOKEN
+@userCode = PASTE_SMS_CODE
 
 ### 1. 管理端登录 —— 账号密码正确
 POST {{host}}/admin/login
@@ -23,6 +28,13 @@ Content-Type: application/json
   "username": "admin",
   "password": "123456"
 }
+
+> {%
+    // 响应处理脚本：把返回的 token 存进全局变量 adminToken
+    // 全局变量优先级高于下面的 @adminToken，所以后面的请求自动带上真令牌
+    client.global.set("adminToken", response.body.data.token);
+    client.log("adminToken 已保存：" + response.body.data.token.substring(0, 20) + "...");
+%}
 
 # curl:
 # curl -X POST http://localhost:8090/admin/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"123456\"}"
@@ -132,6 +144,14 @@ Content-Type: application/json
   "phone": "13800001111",
   "code": "{{userCode}}"
 }
+
+> {%
+    // 同样自动保存用户端令牌，第 16、17 条就能直接跑
+    if (response.body.code === 200) {
+        client.global.set("userToken", response.body.data.token);
+        client.log("userToken 已保存");
+    }
+%}
 
 ### 14. 用户端登录 —— 第二次（同一个手机号）
 # 期望：code=200，msg=登录成功，isNewUser=false
