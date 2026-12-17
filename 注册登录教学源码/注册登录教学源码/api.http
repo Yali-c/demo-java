@@ -185,6 +185,13 @@ GET {{host}}/user/info
 token: {{adminToken}}
 
 
-### 18. 根据ID查询当前员工信息
-GET http://localhost:8090/admin/employee/2
-token: paste_your_admin_token_here
+### 18. 根据ID查询当前员工信息 —— 员工存在（id=2 门店店长）
+# 期望：code=200，返回姓名、手机号、角色、状态、创建时间、更新时间；password 已抹掉为 null
+GET {{host}}/admin/employee/2
+token: {{adminToken}}
+
+
+### 19. 根据ID查询当前员工信息 —— 员工不存在
+# 期望：code=400，msg=员工不存在
+GET {{host}}/admin/employee/999
+token: {{adminToken}}

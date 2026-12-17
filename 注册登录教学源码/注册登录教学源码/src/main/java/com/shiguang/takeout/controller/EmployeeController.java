@@ -47,13 +47,20 @@ public class EmployeeController {
     }
 
     /**
-     * 根据id获取员工信息
+     * 根据 ID 查询当前员工信息
+     *
+     * 处理流程：
+     *   1. 接收路径参数 id（员工主键）；
+     *   2. 调 service 按 ID 查询员工；查不到会抛「员工不存在」业务异常，
+     *      由 GlobalExceptionHandler 统一捕获并转成 Result.error；
+     *   3. 查到后统一用 Result 封装返回，密码哈希已在 service 层抹掉。
      *
      * @param id 员工主键
      * @return 员工信息（返回前密码哈希已抹掉）
      */
     @GetMapping("/employee/{id}")
     public Result<Employee> getById(@PathVariable Long id) {
-        return Result.success(employeeService.getById(id));
+        Employee employee = employeeService.getById(id);
+        return Result.success("查询成功", employee);
     }
 }

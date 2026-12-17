@@ -60,12 +60,22 @@ public class EmployeeService {
         return new AdminLoginVO(token, employee.getId(), employee.getUsername(), employee.getName(), employee.getRole());
     }
 
-    /** 查当前登录人。返回前把密码哈希抹掉，避免跟着响应泄露出去 */
+    /**
+     * 根据 ID 查询员工信息。
+     *
+     * 业务判断：
+     *   ① 按主键查不到员工 → 抛「员工不存在」业务异常，由全局异常处理器统一转成 Result.error；
+     *   ② 查到后把密码哈希抹掉，避免跟着响应泄露出去。
+     *
+     * @param id 员工主键
+     * @return 员工信息（密码字段已置空）
+     */
     public Employee getById(Long id) {
         Employee e = employeeMapper.getById(id);
-        if (e != null) {
-            e.setPassword(null);
+        if (e == null) {
+            throw new BusinessException("员工不存在");
         }
+        e.setPassword(null);
         return e;
     }
 
