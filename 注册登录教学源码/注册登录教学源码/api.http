@@ -4,23 +4,24 @@
 #  用法：
 #    1. 先启动 AuthApplication（端口 8090）
 #    2. 按顺序点每条请求左边的 ▶
-#    3. 第 1 条返回的 token，复制粘贴到下面的 @adminToken
+#    3. 先跑第 1 条（管理端登录），token 会自动存进变量，后面直接点就行
 #    4. 再点第 2 条，观察「带令牌」和「不带令牌」的区别
 #
 #  没有 IDEA 也可以用 curl，每条请求下面都附了 curl 命令
 ####################################################################
 @host = http://localhost:8090
-# ★ 改了 Java 代码一定要重启 AuthApplication，否则跑的还是旧 class：
-#   旧进程里没有新接口，令牌就算对了也只会返回「No static resource ...」
 #
-# 令牌不用手动复制：跑完第 1 条（管理端登录）/ 第 13 条（用户端登录），
-# 下面的 @adminToken / @userToken 会被脚本自动覆盖，直接接着点后面的请求就行。
-# 脚本没生效（比如不是 IDEA）时，再手动粘到这三个变量里。
-@adminToken = PASTE_ADMIN_TOKEN
-@userToken = PASTE_USER_TOKEN
+# 令牌变量故意【不在这里定义】：
+#   @adminToken / @userToken 由第 1 条、第 13 条的响应脚本 client.global.set 写入。
+#   一旦这里再写一行 @adminToken = xxx，文件内变量就会覆盖脚本写入的值，
+#   于是请求带着「xxx」去验签，永远返回 4001「登录已失效」——这正是之前报错的原因。
+#   确实需要手动指定时，把下面两行行首的 # 去掉，再把 token 粘进去。
+# @adminToken = PASTE_ADMIN_TOKEN
+# @userToken = PASTE_USER_TOKEN
 @userCode = PASTE_SMS_CODE
 
 ### 1. 管理端登录 —— 账号密码正确
+# ★ 这一条建议最先跑：它的响应脚本负责把令牌写进 adminToken，后面的请求都靠它
 POST {{host}}/admin/login
 Content-Type: application/json
 
@@ -30,10 +31,14 @@ Content-Type: application/json
 }
 
 > {%
-    // 响应处理脚本：把返回的 token 存进全局变量 adminToken
-    // 全局变量优先级高于下面的 @adminToken，所以后面的请求自动带上真令牌
-    client.global.set("adminToken", response.body.data.token);
-    client.log("adminToken 已保存：" + response.body.data.token.substring(0, 20) + "...");
+    // 响应处理脚本：登录成功后把 token 存成全局变量，后面的请求 {{adminToken}} 自动取到它
+    // 打开右侧「响应处理程序 / Response Handler」面板能看到这行日志，看到它就说明脚本执行了
+    if (response.body.code === 200) {
+        client.global.set("adminToken", response.body.data.token);
+        client.log("adminToken 已保存，可以接着跑第 5 条之后的接口了");
+    } else {
+        client.log("登录失败，token 未保存：" + response.body.msg);
+    }
 %}
 
 # curl:
