@@ -17,6 +17,42 @@
     </select>
 
     <!--
+      带可选条件的员工列表：这就是「四种组合都能查」的全部秘密。
+
+      <where> 的两个作用：
+        ① 里面有条件成立时，自动补上 where 关键字；
+        ② 自动去掉紧跟其后的多余 and，所以每个 <if> 都可以放心写成「and xxx」。
+
+      <if test="..."> 的写法：
+        name   —— 非 null 且非空串才拼上去（前端传 name= 时拿到的是空串，不拼）
+        status —— 只判 null，因为 0（禁用）是合法值，写成 status != null and status != '' 
+                  在 Integer 上没意义，还容易误判
+      四种组合 → 四段不同的 SQL：
+        都不传      select ... from employee
+        只传 name   select ... from employee where name like ?
+        只传 status select ... from employee where status = ?
+        都传        select ... from employee where name like ? and status = ?
+
+      ★ 为什么把列名一个个写出来，而不用 select *：
+        password 是 BCrypt 哈希，压根不查它，就不会跟着结果集进内存、更不会被顺手返回给前端。
+        （service 里那行 setPassword(null) 是第二道保险，两层都做才稳妥。）
+    -->
+    <select id="list" resultType="com.shiguang.takeout.entity.Employee">
+        select id, username, name, phone, role, status, create_time, update_time
+        from employee
+        <where>
+            <if test="name != null and name != ''">
+                <!-- concat('%', #{name}, '%') 是「两边都模糊」，姓名里带关键字就能查到 -->
+                and name like concat('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+        </where>
+        order by id asc
+    </select>
+
+    <!--
       新增账号。
       useGeneratedKeys="true" keyProperty="id"：插入后把自增主键回填到 employee.id，
       这样 service 里紧接着就能拿到新账号的 id。

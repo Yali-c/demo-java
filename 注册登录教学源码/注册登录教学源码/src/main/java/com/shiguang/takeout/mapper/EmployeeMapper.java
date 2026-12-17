@@ -3,6 +3,8 @@ package com.shiguang.takeout.mapper;
 import com.shiguang.takeout.entity.Employee;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 员工账号数据访问
  *
@@ -19,6 +21,14 @@ public interface EmployeeMapper {
 
     /** 按 id 查（拿到令牌后查当前登录人信息） */
     Employee getById(@Param("id") Long id);
+
+    /**
+     * 带可选条件的员工列表
+     *
+     * name 和 status 都可能为 null —— 为 null 时 XML 里的 <if> 不会拼这一段条件，
+     * 所以同一个方法能同时应付「查全部」「只按姓名」「只按状态」「姓名+状态」四种情况。
+     */
+    List<Employee> list(@Param("name") String name, @Param("status") Integer status);
 
     /** 新增账号，注册时把 BCrypt 哈希写进去 */
     int insert(Employee employee);

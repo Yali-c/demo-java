@@ -9,7 +9,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 管理端账号创建接口
@@ -44,6 +47,34 @@ public class EmployeeController {
     public Result<Void> save(@RequestBody Employee employee) {
         employeeService.save(employee);
         return Result.success("账号创建成功", null);
+    }
+
+    /**
+     * 带可选条件的员工列表
+     *
+     * 请求示例：
+     *   GET /admin/employees?name=&status=          四种组合都能查
+     *   GET /admin/employees?name=王&status=1
+     *
+     * 四种组合：
+     *   ① 都不传             → 全部员工
+     *   ② 只传 name          → 姓名模糊匹配
+     *   ③ 只传 status        → 状态精确匹配（1 启用 / 0 禁用）
+     *   ④ name 和 status 都传 → 两个条件同时生效
+     *
+     * @RequestParam(required = false) 是关键：
+     * 不加它，Spring 就把这两个参数当必填，前端不传直接 400；
+     * 加了它，参数缺省时拿到 null，拼不拼这段 SQL 交给 XML 里的 <if> 决定。
+     *
+     * @param name   姓名关键字，可不传
+     * @param status 状态，可不传（注意 0 是合法值，不能拿它当「没传」）
+     * @return 员工列表（password 已抹掉）
+     */
+    @GetMapping("/employees")
+    public Result<List<Employee>> list(@RequestParam(required = false) String name,
+                                       @RequestParam(required = false) Integer status) {
+        List<Employee> employees = employeeService.list(name, status);
+        return Result.success("查询成功", employees);
     }
 
     /**

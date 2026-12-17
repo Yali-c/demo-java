@@ -12,6 +12,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
+
 /**
  * 管理端账号业务：登录、新增账号、改密码
  */
@@ -77,6 +79,29 @@ public class EmployeeService {
         }
         e.setPassword(null);
         return e;
+    }
+
+    /**
+     * 带可选条件的员工列表。
+     *
+     * 两个参数都可以不传，四种组合交给 SQL 里的动态条件处理：
+     *   name 为空        → 不拼姓名条件（全部）
+     *   status 为 null   → 不拼状态条件（启用 + 禁用都查）
+     *
+     * 这里多做了一件小事：把空串 / 纯空格统一成 null。
+     * 因为前端不填输入框时传的是 name=，到 controller 就是空字符串，
+     * 不归一化的话 XML 里得同时判 null 和空串，判断逻辑会散落在 SQL 里。
+     *
+     * @param name   姓名关键字，可为空（模糊匹配）
+     * @param status 状态 1 启用 / 0 禁用，可为 null
+     * @return 员工列表（密码哈希已抹掉）
+     */
+    public List<Employee> list(String name, Integer status) {
+        String keyword = StringUtils.hasText(name) ? name.trim() : null;
+        List<Employee> employees = employeeMapper.list(keyword, status);
+        // SQL 已经没查 password 了，这里再抹一次，防止以后有人改成 select *
+        employees.forEach(e -> e.setPassword(null));
+        return employees;
     }
 
     /**

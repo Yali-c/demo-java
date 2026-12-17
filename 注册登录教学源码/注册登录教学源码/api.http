@@ -195,3 +195,32 @@ token: {{adminToken}}
 # 期望：code=400，msg=员工不存在
 GET {{host}}/admin/employee/999
 token: {{adminToken}}
+
+
+### 20. 员工列表 —— 条件 ①：name 和 status 都不传
+# 期望：code=200，返回全部员工（admin、manager、disabled ……），每条 password 都是 null
+GET {{host}}/admin/employees?name=&status=
+token: {{adminToken}}
+
+# curl:
+# curl "http://localhost:8090/admin/employees?name=&status=" -H "token: 你的token"
+
+
+### 21. 员工列表 —— 条件 ②：只传 name（模糊匹配）
+# 期望：只返回姓名里带「管理」的员工（超级管理员）
+GET {{host}}/admin/employees?name=管理
+token: {{adminToken}}
+
+
+### 22. 员工列表 —— 条件 ③：只传 status（精确匹配）
+# 期望：只返回 status=0 的账号（已停用账号）
+# ★ status 不传和 status=0 是两回事，这里专门验证 0 不会被当成「没传」
+GET {{host}}/admin/employees?status=0
+token: {{adminToken}}
+
+
+### 23. 员工列表 —— 条件 ④：name 和 status 都传
+# 期望：两个条件同时生效，返回姓名带「管理」且 status=1 的员工
+GET {{host}}/admin/employees?name=管理&status=1
+token: {{adminToken}}
+
