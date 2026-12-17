@@ -9,14 +9,11 @@
 #
 #  没有 IDEA 也可以用 curl，每条请求下面都附了 curl 命令
 ####################################################################
-
 @host = http://localhost:8090
-
 # 登录成功后把返回的 token 粘到这里（很长的一串，以 eyJ 开头）
 @adminToken = 请替换成登录返回的token
 @userToken = 请替换成用户登录返回的token
 @userCode = 请替换成后端控制台打印的6位验证码
-
 
 ### 1. 管理端登录 —— 账号密码正确
 POST {{host}}/admin/login
@@ -30,7 +27,6 @@ Content-Type: application/json
 # curl:
 # curl -X POST http://localhost:8090/admin/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"123456\"}"
 
-
 ### 2. 管理端登录 —— 密码错误
 # 期望：code=400，msg=账号或密码错误
 POST {{host}}/admin/login
@@ -40,7 +36,6 @@ Content-Type: application/json
   "username": "admin",
   "password": "wrong"
 }
-
 
 ### 3. 管理端登录 —— 账号不存在
 # 期望：code=400，msg 同样是「账号或密码错误」
@@ -53,7 +48,6 @@ Content-Type: application/json
   "password": "123456"
 }
 
-
 ### 4. 管理端登录 —— 账号被停用
 # 期望：code=400，msg=该账号已被禁用，请联系管理员
 # 说明：密码是对的，但 status=0，卡在第三道关卡
@@ -65,32 +59,27 @@ Content-Type: application/json
   "password": "123456"
 }
 
-
 ### 5. 查当前登录人 —— 带令牌
 # 期望：code=200，返回 admin 的信息
 GET {{host}}/admin/info
 Authorization: Bearer {{adminToken}}
-
-
 
 ### 6. 查当前登录人 —— 不带令牌
 # 期望：code=4001，msg=登录已失效，请重新登录
 # ★ 注意：HTTP 状态码是 200，4001 在响应体的 code 字段里
 GET {{host}}/admin/info
 
-
 ### 7. 查当前登录人 —— 用用户端令牌冒充管理端
 # 期望：code=4001
 # ★ 这就是双密钥隔离：签名用的是 user-secret，管理端用 admin-secret 验，必然失败
 GET {{host}}/admin/info
-token: {{userToken}}
-
+Authorization: Bearer {{userToken}}
 
 ### 8. 新增管理端账号（管理端的「注册」）
 # 期望：code=200，账号创建成功
 POST {{host}}/admin/employee
 Content-Type: application/json
-token: {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 {
   "username": "wangwu",
@@ -100,13 +89,12 @@ token: {{adminToken}}
   "role": "EMPLOYEE"
 }
 
-
 ### 9. 再新增一次同名账号
 # 期望：code=400，msg=账号已存在，请更换
 # ★ 这次是应用层 countByUsername 拦住的
 POST {{host}}/admin/employee
 Content-Type: application/json
-token: {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 {
   "username": "wangwu",
@@ -115,28 +103,24 @@ token: {{adminToken}}
   "phone": "13800000003"
 }
 
-
 ### 10. 修改密码 —— 原密码错误
 # 期望：code=400，msg=原密码不正确
 PUT {{host}}/admin/password
 Content-Type: application/json
-token: {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 {
   "oldPassword": "wrong",
   "newPassword": "654321"
 }
 
-
 ### 11. 用户端发验证码
 # 期望：code=200，只返回发送成功提示；验证码请查看后端控制台
 POST {{host}}/user/sendCode?phone=13800001111
 
-
 ### 12. 用户端发验证码 —— 手机号格式错误
 # 期望：code=400，msg=手机号格式不正确
 POST {{host}}/user/sendCode?phone=12345
-
 
 ### 13. 用户端登录 —— 第一次（自动注册）
 # 期望：code=200，msg=欢迎新用户，已自动注册，isNewUser=true
@@ -149,7 +133,6 @@ Content-Type: application/json
   "code": "{{userCode}}"
 }
 
-
 ### 14. 用户端登录 —— 第二次（同一个手机号）
 # 期望：code=200，msg=登录成功，isNewUser=false
 # ★ 第 13 条成功后验证码已失效，需要重新调用第 11 条获取新验证码
@@ -161,7 +144,6 @@ Content-Type: application/json
   "code": "{{userCode}}"
 }
 
-
 ### 15. 用户端登录 —— 验证码错误
 # 期望：code=400，msg=验证码不正确
 POST {{host}}/user/login
@@ -172,55 +154,72 @@ Content-Type: application/json
   "code": "000000"
 }
 
-
 ### 16. 查当前用户 —— 带用户令牌
 # 期望：code=200，返回手机号和昵称
 GET {{host}}/user/info
-token: {{userToken}}
-
+Authorization: Bearer {{userToken}}
 
 ### 17. 查当前用户 —— 用管理端令牌冒充用户端
 # 期望：code=4001
 GET {{host}}/user/info
-token: {{adminToken}}
-
+Authorization: Bearer {{adminToken}}
 
 ### 18. 根据ID查询当前员工信息 —— 员工存在（id=2 门店店长）
 # 期望：code=200，返回姓名、手机号、角色、状态、创建时间、更新时间；password 已抹掉为 null
 GET {{host}}/admin/employee/2
-token: {{adminToken}}
-
+Authorization: Bearer {{adminToken}}
 
 ### 19. 根据ID查询当前员工信息 —— 员工不存在
 # 期望：code=400，msg=员工不存在
 GET {{host}}/admin/employee/999
-token: {{adminToken}}
-
+Authorization: Bearer {{adminToken}}
 
 ### 20. 员工列表 —— 条件 ①：name 和 status 都不传
 # 期望：code=200，返回全部员工（admin、manager、disabled ……），每条 password 都是 null
 GET {{host}}/admin/employees?name=&status=
-token: {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
 # curl:
-# curl "http://localhost:8090/admin/employees?name=&status=" -H "token: 你的token"
-
+# curl "http://localhost:8090/admin/employees?name=&status=" -H "Authorization: Bearer 你的token"
 
 ### 21. 员工列表 —— 条件 ②：只传 name（模糊匹配）
 # 期望：只返回姓名里带「管理」的员工（超级管理员）
 GET {{host}}/admin/employees?name=管理
-token: {{adminToken}}
-
+Authorization: Bearer {{adminToken}}
 
 ### 22. 员工列表 —— 条件 ③：只传 status（精确匹配）
 # 期望：只返回 status=0 的账号（已停用账号）
 # ★ status 不传和 status=0 是两回事，这里专门验证 0 不会被当成「没传」
 GET {{host}}/admin/employees?status=0
-token: {{adminToken}}
-
+Authorization: Bearer {{adminToken}}
 
 ### 23. 员工列表 —— 条件 ④：name 和 status 都传
 # 期望：两个条件同时生效，返回姓名带「管理」且 status=1 的员工
 GET {{host}}/admin/employees?name=管理&status=1
-token: {{adminToken}}
+Authorization: Bearer {{adminToken}}
 
+### 24. 批量停用员工 —— 正常停用
+# 期望：code=200，msg=已停用 2 个账号（数字取决于真实被改动的行数）
+# 说明：请求体直接是 id 数组，不是 {"ids":[...]}；停用是把 status 改成 0，不是删数据
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+[3, 4]
+
+# curl:
+# curl -X PUT http://localhost:8090/admin/employees/disable -H "Content-Type: application/json" -H "Authorization: Bearer 你的token" -d "[3,4]"
+
+### 25. 批量停用员工 —— 空数组
+# 期望：code=400，msg=请选择要停用的员工
+# ★ 不拦这一下，SQL 会拼出 where id in ()，报的是 500 而不是能读懂的提示
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+[]
+
+### 26. 批量停用员工 —— 停用后再查列表验证
+# 期望：第 24 步的 id 在列表里 status 已变成 0
+GET {{host}}/admin/employees?status=0
+Authorization: Bearer {{adminToken}}

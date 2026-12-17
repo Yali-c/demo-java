@@ -85,4 +85,29 @@
         where username = #{username}
         <if test="excludeId != null">and id != #{excludeId}</if>
     </select>
+
+    <!--
+      批量停用：一条 update 把一批 id 的 status 全部置 0。
+
+      <foreach> 的作用：把 List 展开成 (1,2,3) 这种 SQL 里的 in 列表
+        collection="ids" —— 对应 @Param("ids") 的集合名，写错就报 "ids not found"
+        item="id"        —— 循环变量，循环体里用 #{id} 取当前值
+        open / close     —— 在整串前面 / 后面拼上的字符，这里就是括号
+        separator=","    —— 每个元素之间用逗号隔开
+
+      为什么用 in 一条 SQL，而不是循环调 N 次 update：
+        ① 只跟数据库交互一次，网络往返少，几十个 id 也不会变慢；
+        ② 一条语句天然是原子的，要么全停用要么全不动，不会出现停一半的情况。
+
+      为什么是 status = 0 而不是 delete：
+        员工数据要留着追溯操作记录，停用后登录接口的第 ③ 道关卡会拦住他。
+    -->
+    <update id="batchDisable">
+        update employee
+        set status = 0, update_time = now()
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
 </mapper>

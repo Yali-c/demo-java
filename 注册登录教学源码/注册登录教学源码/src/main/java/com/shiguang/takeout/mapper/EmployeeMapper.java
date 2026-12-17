@@ -38,4 +38,15 @@ public interface EmployeeMapper {
 
     /** 统计同名账号数量，用于注册时的账号查重 */
     int countByUsername(@Param("username") String username, @Param("excludeId") Long excludeId);
+
+    /**
+     * 批量停用：把一批 id 的 status 统一置 0
+     *
+     * 参数是集合，所以必须加 @Param("ids")：
+     * XML 里的 <foreach collection="ids"> 就是靠这个名字找到集合的。
+     *
+     * @param ids 员工主键集合（非空）
+     * @return 实际更新的行数
+     */
+    int batchDisable(@Param("ids") List<Long> ids);
 }

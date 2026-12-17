@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -93,5 +94,33 @@ public class EmployeeController {
     public Result<Employee> getById(@PathVariable Long id) {
         Employee employee = employeeService.getById(id);
         return Result.success("查询成功", employee);
+    }
+
+    /**
+     * 批量停用员工
+     *
+     * 请求示例：
+     *   PUT /admin/employees/disable
+     *   Content-Type: application/json
+     *   Authorization: Bearer {{adminToken}}
+     *
+     *   [1, 2, 3]
+     *
+     * 几个说明：
+     *   ① 用 PUT 而不是 POST —— 停用是「改状态」，幂等：同一批 id 停用两次，结果一样，
+     *      这和 PUT 的语义天然吻合；
+     *   ② 请求体直接是 JSON 数组 [1,2,3]，不是 {"ids":[...]}。
+     *      所以 @RequestBody 直接接 List<Long>，Spring 用 Jackson 反序列化时认的就是数组本身；
+     *      ★ 前端如果传 {"ids":[1,2,3]}，这里会 400 报反序列化失败 —— 报文形状必须对齐；
+     *   ③ 路径写 /employees/disable 而 /admin/employee/{id} 用的是单数，
+     *      这是沿用现有路由的风格，两者不冲突（/employee/{id} 的 id 只吃数字）。
+     *
+     * @param ids 员工主键数组，不能为空（空数组由 service 抛业务异常）
+     * @return 统一结果，msg 里带上实际停用的人数
+     */
+    @PutMapping("/employees/disable")
+    public Result<Void> batchDisable(@RequestBody List<Long> ids) {
+        int rows = employeeService.batchDisable(ids);
+        return Result.success("已停用 " + rows + " 个账号", null);
     }
 }

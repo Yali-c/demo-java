@@ -15,7 +15,7 @@ import org.springframework.util.StringUtils;
 import java.util.List;
 
 /**
- * 管理端账号业务：登录、新增账号、改密码
+ * 管理端账号业务：登录、新增账号、改密码、员工列表、批量停用
  */
 @Service
 @RequiredArgsConstructor
@@ -156,5 +156,34 @@ public class EmployeeService {
         update.setId(id);
         update.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         employeeMapper.update(update);
+    }
+
+    /**
+     * 批量停用员工（PUT /admin/employees/disable，请求体是 id 数组）
+     *
+     * 停用 = 把 status 置 0，不是物理删除：
+     *   ① 员工数据还要留着，方便日后追溯是谁操作过系统；
+     *   ② 停用后该账号登录会被登录接口的第 ③ 道关卡拦住。
+     *
+     * 校验说明：
+     *   ids 为空 → 直接报错。不校验的话 SQL 会拼出 where id in ()，属于语法错误，
+     *              用户看到的会是 500 而不是一句能读懂的提示。
+     *   顺手清掉 null 与重复 id，SUCCESS 提示里还能告诉前端实际停用了几个。
+     *
+     * @param ids 员工主键集合
+     * @return 实际被停用的行数
+     */
+    public int batchDisable(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException("请选择要停用的员工");
+        }
+        List<Long> targetIds = ids.stream()
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        if (targetIds.isEmpty()) {
+            throw new BusinessException("请选择要停用的员工");
+        }
+        return employeeMapper.batchDisable(targetIds);
     }
 }
